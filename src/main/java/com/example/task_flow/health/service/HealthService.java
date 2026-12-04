@@ -1,6 +1,6 @@
-package com.example.task_flow.service;
+package com.example.task_flow.health.service;
 
-import com.example.task_flow.dto.HealthResponse;
+import com.example.task_flow.health.dto.HealthResponse;
 import org.springframework.stereotype.Service;
 
 @Service

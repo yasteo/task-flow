@@ -1,7 +1,7 @@
-package com.example.task_flow.controller;
+package com.example.task_flow.health.controller;
 
-import com.example.task_flow.dto.HealthResponse;
-import com.example.task_flow.service.HealthService;
+import com.example.task_flow.health.dto.HealthResponse;
+import com.example.task_flow.health.service.HealthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

@@ -1,4 +1,4 @@
-package com.example.task_flow.dto;
+package com.example.task_flow.health.dto;
 
 public record HealthResponse(
         String status,
