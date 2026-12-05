@@ -1,8 +1,11 @@
 package com.example.task_flow.tasks.controller;
 
+import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
+import com.example.task_flow.tasks.dto.TaskPutRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
 import com.example.task_flow.tasks.service.TaskService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
@@ -37,11 +40,43 @@ public class TaskController {
 
     // POST
     @PostMapping
-    public ResponseEntity<TaskResponse> createNewTask(@RequestBody TaskPostRequest request) {
+    public ResponseEntity<TaskResponse> createNewTask(@Valid @RequestBody TaskPostRequest request) {
         TaskResponse task = service.createNewTask(request);
 
         return ResponseEntity
                 .created(URI.create("/api/v1/tasks/" + task.id()))
                 .body(task);
+    }
+
+    // PUT
+    @PutMapping("/{id}")
+    public ResponseEntity<TaskResponse> editTask(
+            @PathVariable("id") Long id,
+            @RequestBody TaskPutRequest request
+    ) {
+        TaskResponse task = service.editTask(id, request);
+
+        return ResponseEntity.ok(task);
+    }
+
+    // PATCH
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<TaskResponse> changeStatus(
+            @PathVariable("id") Long id,
+            @RequestBody TaskPatchStatusRequest request
+    ) {
+        TaskResponse task = service.changeStatus(id, request);
+
+        return ResponseEntity.ok(task);
+    }
+
+    // DELETE
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTask(@PathVariable("id") Long id) {
+        service.deleteTask(id);
+
+        return ResponseEntity
+                .noContent()
+                .build();
     }
 }

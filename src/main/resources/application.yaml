@@ -15,5 +15,9 @@ spring:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
 
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+
 server:
   port: ${APP_PORT}
