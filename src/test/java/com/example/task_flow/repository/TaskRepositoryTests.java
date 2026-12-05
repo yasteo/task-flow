@@ -6,17 +6,13 @@ import com.example.task_flow.tasks.enums.TaskStatus;
 import com.example.task_flow.tasks.repository.TaskRepository;
 import com.example.task_flow.testconfig.PostgresTest;
 import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
+
+import static org.assertj.core.api.Assertions.*;
 
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -49,8 +45,8 @@ public class TaskRepositoryTests {
 
         TaskEntity found = taskRepository.findById(id).orElseThrow();
 
-        Assertions.assertNotNull(found);
-        Assertions.assertNotNull(found.getId());
+        assertThat(found).isNotNull();
+        assertThat(found.getId()).isNotNull();
     }
 
 }

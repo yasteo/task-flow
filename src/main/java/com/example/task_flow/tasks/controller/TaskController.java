@@ -52,7 +52,7 @@ public class TaskController {
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponse> editTask(
             @PathVariable("id") Long id,
-            @RequestBody TaskPutRequest request
+            @Valid @RequestBody TaskPutRequest request
     ) {
         TaskResponse task = service.editTask(id, request);
 
