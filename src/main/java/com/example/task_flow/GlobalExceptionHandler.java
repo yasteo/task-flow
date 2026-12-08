@@ -1,7 +1,7 @@
-package com.example.task_flow.tasks.exception;
+package com.example.task_flow;
 
+import com.example.task_flow.tasks.exception.TaskNotFoundException;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -49,11 +49,11 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleHttpMessageNotReadableException(HttpMessageNotReadableException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST,
-                "Неправильное значение перечислений"
+                "Не удалось прочитать тело запроса"
         );
 
-        problem.setTitle("Неправильное значение");
-        problem.setProperty("code", "NOT_VALID_ENUM_VALUE");
+        problem.setTitle("Неправильное тело запроса");
+        problem.setProperty("code", "NOT_VALID_REQUEST_BODY");
 
         return problem;
     }

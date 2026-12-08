@@ -68,8 +68,16 @@ public class TaskService {
 
         entity.setTitle(request.title());
         entity.setDescription(request.description());
-        entity.setStatus(request.status());
-        entity.setPriority(request.priority());
+        if (request.status() != null) {
+            entity.setStatus(request.status());
+        } else {
+            entity.setStatus(TaskStatus.TODO);
+        }
+        if (request.priority() != null) {
+            entity.setPriority(request.priority());
+        } else {
+            entity.setPriority(TaskPriority.MEDIUM);
+        }
         entity.setDeadline(request.deadline());
         entity.setUpdatedAt(Instant.now());
 

@@ -24,6 +24,7 @@ public record TaskPostRequest(
 
         TaskPriority priority,
 
+        @Nullable
         @Future(message = "Нельзя поставить дедлайн в прошлом")
         Instant deadline
 ) {}
