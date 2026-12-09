@@ -1,6 +1,7 @@
 package com.example.task_flow.service;
 
 import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskPutRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
@@ -46,7 +47,7 @@ public class TaskServiceTests {
 
     @BeforeEach
     void setUp() {
-        Pageable pageable = PageRequest.of(
+        pageable = PageRequest.of(
                 0,
                 10,
                 Sort.by("id").ascending()
@@ -59,9 +60,9 @@ public class TaskServiceTests {
 
     @Test
     void shouldReturnEmptyListWhenGetAllTasks() {
-        final Page<TaskEntity> page = Page.empty();
+        Page<TaskEntity> page = Page.empty();
 
-        final PageResponse<TaskResponse> expected = new PageResponse<>(
+        PageResponse<TaskResponse> expected = new PageResponse<>(
                 Collections.emptyList(),
                 0,
                 10,
@@ -72,7 +73,7 @@ public class TaskServiceTests {
         when(repository.findAll(pageable)).thenReturn(page);
         when(mapper.map(page)).thenReturn(expected);
 
-        final PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
+        PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
 
         assertThat(actual).isEqualTo(expected);
 
@@ -126,9 +127,9 @@ public class TaskServiceTests {
                 )
         );
 
-        final Page<TaskEntity> page = new PageImpl<>(entities);
+        Page<TaskEntity> page = new PageImpl<>(entities);
 
-        final PageResponse<TaskResponse> expected = new PageResponse<>(
+        PageResponse<TaskResponse> expected = new PageResponse<>(
                 responses,
                 0,
                 10,
@@ -139,7 +140,7 @@ public class TaskServiceTests {
         when(repository.findAll(pageable)).thenReturn(page);
         when(mapper.map(page)).thenReturn(expected);
 
-        final PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
+        PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
 
         assertThat(actual).isEqualTo(expected);
 
@@ -152,9 +153,9 @@ public class TaskServiceTests {
         TaskPostRequest request = new TaskPostRequest(
                 "Test post request",
                 "Hello, world!",
-                null,
-                null,
-                null
+                TaskStatus.TODO,
+                TaskPriority.MEDIUM,
+                deadline
         );
 
         TaskEntity entity = new TaskEntity(
@@ -163,7 +164,7 @@ public class TaskServiceTests {
                 "Hello, world!",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                null
+                deadline
         );
 
         TaskEntity saved = new TaskEntity(
@@ -172,45 +173,49 @@ public class TaskServiceTests {
                 "Hello, world!",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                null
+                deadline
         );
 
-        TaskResponse response = new TaskResponse(
+        TaskResponse expected = new TaskResponse(
                 1L,
                 "Test post request",
                 "Hello, world!",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                null,
+                deadline,
                 saved.getCreatedAt(),
                 saved.getUpdatedAt()
         );
 
         when(mapper.map(request)).thenReturn(entity);
         when(repository.save(entity)).thenReturn(saved);
-        when(mapper.map(saved)).thenReturn(response);
+        when(mapper.map(saved)).thenReturn(expected);
 
         TaskResponse actual = service.createNewTask(request);
 
-        assertThat(actual).isEqualTo(response);
+        assertThat(actual).isEqualTo(expected);
+
+        verify(mapper).map(request);
+        verify(repository).save(entity);
+        verify(mapper).map(saved);
     }
 
     @Test
     void shouldReturnValidTaskResponseWhenEditTask() {
         TaskPutRequest request = new TaskPutRequest(
-                "Hello",
-                "World",
-                TaskStatus.IN_PROGRESS,
+                "Text",
+                "Swap",
+                TaskStatus.DONE,
                 TaskPriority.HIGH,
-                null
+                deadline
         );
 
         Long id = 1L;
 
         TaskEntity entity = new TaskEntity(
                 id,
-                "Hello",
-                "World",
+                "Something here",
+                "And something there",
                 TaskStatus.TODO,
                 TaskPriority.LOW,
                 null
@@ -218,22 +223,66 @@ public class TaskServiceTests {
 
         Optional<TaskEntity> opt = Optional.of(entity);
 
-        TaskResponse response = new TaskResponse(
+        TaskResponse expected = new TaskResponse(
                 id,
-                "Hello",
-                "World",
-                TaskStatus.IN_PROGRESS,
+                "Text",
+                "Swap",
+                TaskStatus.DONE,
                 TaskPriority.HIGH,
-                null,
+                deadline,
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
         );
 
         when(repository.findById(id)).thenReturn(opt);
-        when(mapper.map(entity)).thenReturn(response);
+        when(mapper.map(entity)).thenReturn(expected);
 
         TaskResponse actual = service.editTask(id, request);
 
-        assertThat(actual).isEqualTo(response);
+        assertThat(actual).isEqualTo(expected);
+
+        verify(repository).findById(id);
+        verify(mapper).map(entity);
+    }
+
+    @Test
+    void shouldChangeStatusWhenChangeStatus() {
+        TaskPatchStatusRequest request = new TaskPatchStatusRequest(
+                TaskStatus.IN_PROGRESS
+        );
+
+        Long id = 1L;
+
+        TaskEntity entity = new TaskEntity(
+                id,
+                "Learn Spring Boot",
+                "Write pet projects",
+                TaskStatus.TODO,
+                TaskPriority.HIGH,
+                deadline
+        );
+
+        Optional<TaskEntity> opt = Optional.of(entity);
+
+        TaskResponse expected = new TaskResponse(
+                id,
+                "Learn Spring Boot",
+                "Write pet projects",
+                TaskStatus.IN_PROGRESS,
+                TaskPriority.HIGH,
+                deadline,
+                entity.getCreatedAt(),
+                entity.getUpdatedAt()
+        );
+
+        when(repository.findById(id)).thenReturn(opt);
+        when(mapper.map(entity)).thenReturn(expected);
+
+        TaskResponse actual = service.changeStatus(id, request);
+
+        assertThat(actual).isEqualTo(expected);
+
+        verify(repository).findById(id);
+        verify(mapper).map(entity);
     }
 }
