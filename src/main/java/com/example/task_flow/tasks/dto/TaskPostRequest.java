@@ -20,8 +20,10 @@ public record TaskPostRequest(
         @Length(max = 1024, message = "Размер описания не больше 1024 символов")
         String description,
 
+        @NotNull(message = "Статус не должен быть пустым")
         TaskStatus status,
 
+        @NotNull(message = "Приоритет не должен быть пустым")
         TaskPriority priority,
 
         @Nullable

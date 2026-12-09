@@ -1,17 +1,20 @@
 package com.example.task_flow.tasks.controller;
 
+import com.example.task_flow.pages.PageResponse;
 import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskPutRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
 import com.example.task_flow.tasks.service.TaskService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 
 @Controller
 @RequestMapping("/api/v1/tasks")
@@ -25,8 +28,15 @@ public class TaskController {
 
     // GET
     @GetMapping
-    public ResponseEntity<List<TaskResponse>> getAllTasks() {
-        List<TaskResponse> tasks = service.getAllTasks();
+    public ResponseEntity<PageResponse<TaskResponse>> getAllTasks(
+            @PageableDefault(
+                    page = 0,
+                    size = 10,
+                    sort = "id",
+                    direction = Sort.Direction.ASC
+            ) Pageable pageable
+    ) {
+        PageResponse<TaskResponse> tasks = service.getAllTasks(pageable);
 
         return ResponseEntity.ok(tasks);
     }

@@ -5,6 +5,7 @@ import com.example.task_flow.tasks.enums.TaskStatus;
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import org.hibernate.validator.constraints.Length;
 
 import java.time.Instant;
@@ -19,8 +20,10 @@ public record TaskPutRequest(
         @Length(max = 1024, message = "Размер описания не больше 1024 символов")
         String description,
 
+        @NotNull(message = "Статус не должен быть пустым")
         TaskStatus status,
 
+        @NotNull(message = "Приоритет не должен быть пустым")
         TaskPriority priority,
 
         @Nullable

@@ -37,7 +37,7 @@ public class TaskEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    TaskEntity() {}
+    public TaskEntity() {}
 
     public TaskEntity(Long id, String title, String description, TaskStatus status, TaskPriority priority, Instant deadline) {
         this.id = id;
@@ -100,10 +100,6 @@ public class TaskEntity {
 
     public Instant getCreatedAt() {
         return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
     }
 
     public Instant getUpdatedAt() {

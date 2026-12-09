@@ -1,5 +1,6 @@
 package com.example.task_flow.controller;
 
+import com.example.task_flow.pages.PageResponse;
 import com.example.task_flow.tasks.controller.TaskController;
 import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
@@ -13,14 +14,16 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.Collections;
 
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,10 +41,23 @@ public class TaskControllerTests {
 
     @Test
     void shouldReturn200WhenGetAllTasks() throws Exception {
-        when(service.getAllTasks()).thenReturn(Collections.emptyList());
+        PageRequest pageRequest = PageRequest.of(0, 10, Sort.by("id").ascending());
+
+        PageResponse<TaskResponse> response = new PageResponse<TaskResponse>(
+                Collections.emptyList(),
+                0,
+                10,
+                0,
+                0L
+        );
+
+        when(service.getAllTasks(pageRequest))
+                .thenReturn(response);
 
         mockMvc.perform(get("/api/v1/tasks"))
                 .andExpect(status().isOk());
+
+        verify(service).getAllTasks(pageRequest);
     }
 
     @Test

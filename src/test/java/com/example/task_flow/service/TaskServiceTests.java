@@ -1,5 +1,6 @@
 package com.example.task_flow.service;
 
+import com.example.task_flow.pages.PageResponse;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskPutRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
@@ -9,17 +10,21 @@ import com.example.task_flow.tasks.enums.TaskStatus;
 import com.example.task_flow.tasks.mapper.TaskMapper;
 import com.example.task_flow.tasks.repository.TaskRepository;
 import com.example.task_flow.tasks.service.TaskService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.*;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.*;
 
@@ -35,45 +40,111 @@ public class TaskServiceTests {
     @InjectMocks
     TaskService service;
 
+    private Pageable pageable;
+
+    private Instant deadline;
+
+    @BeforeEach
+    void setUp() {
+        Pageable pageable = PageRequest.of(
+                0,
+                10,
+                Sort.by("id").ascending()
+        );
+
+        deadline = Instant.now()
+                .plus(30, ChronoUnit.DAYS)
+                .truncatedTo(ChronoUnit.SECONDS);
+    }
+
     @Test
     void shouldReturnEmptyListWhenGetAllTasks() {
-        when(repository.findAll()).thenReturn(Collections.emptyList());
+        final Page<TaskEntity> page = Page.empty();
 
-        List<TaskResponse> tasks = service.getAllTasks();
+        final PageResponse<TaskResponse> expected = new PageResponse<>(
+                Collections.emptyList(),
+                0,
+                10,
+                0,
+                0L
+        );
 
-        assertThat(tasks).isEmpty();
+        when(repository.findAll(pageable)).thenReturn(page);
+        when(mapper.map(page)).thenReturn(expected);
+
+        final PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
+
+        assertThat(actual).isEqualTo(expected);
+
+        verify(repository).findAll(pageable);
+        verify(mapper).map(page);
     }
 
     @Test
     void shouldReturnNotEmptyListWhenGetAllTasks() {
-        TaskEntity entity = new TaskEntity(
-                1L,
-                "Test service",
-                "Write Unit tests",
-                TaskStatus.TODO,
-                TaskPriority.MEDIUM,
-                null
+        List<TaskEntity> entities = List.of(
+                new TaskEntity(
+                        1L,
+                        "Test 1",
+                        "Hi there!",
+                        TaskStatus.IN_PROGRESS,
+                        TaskPriority.MEDIUM,
+                        deadline
+
+                ),
+                new TaskEntity(
+                        2L,
+                        "Test 2",
+                        "Hello again",
+                        TaskStatus.DONE,
+                        TaskPriority.HIGH,
+                        null
+                )
         );
 
-        TaskResponse task = new TaskResponse(
-                1L,
-                "Test service",
-                "Write Unit tests",
-                TaskStatus.TODO,
-                TaskPriority.MEDIUM,
-                null,
-                entity.getCreatedAt(),
-                entity.getUpdatedAt()
+        List<TaskResponse> responses = List.of(
+                new TaskResponse(
+                        1L,
+                        "Test 1",
+                        "Hi there!",
+                        TaskStatus.IN_PROGRESS,
+                        TaskPriority.MEDIUM,
+                        deadline,
+                        entities.getFirst().getCreatedAt(),
+                        entities.getFirst().getUpdatedAt()
+
+                ),
+                new TaskResponse(
+                        2L,
+                        "Test 2",
+                        "Hello again",
+                        TaskStatus.DONE,
+                        TaskPriority.HIGH,
+                        null,
+                        entities.getLast().getCreatedAt(),
+                        entities.getLast().getUpdatedAt()
+                )
         );
 
-        when(repository.findAll()).thenReturn(List.of(entity));
-        when(mapper.map(entity)).thenReturn(task);
+        final Page<TaskEntity> page = new PageImpl<>(entities);
 
-        List<TaskResponse> tasks = service.getAllTasks();
+        final PageResponse<TaskResponse> expected = new PageResponse<>(
+                responses,
+                0,
+                10,
+                1,
+                2L
+        );
 
-        assertThat(tasks).isNotEmpty();
-        assertThat(tasks.getFirst()).isNotNull();
-        assertThat(tasks.getFirst()).isInstanceOf(TaskResponse.class);
+        when(repository.findAll(pageable)).thenReturn(page);
+        when(mapper.map(page)).thenReturn(expected);
+
+        final PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
+
+        assertThat(actual).isEqualTo(expected);
+
+        verify(repository).findAll(pageable);
+        verify(mapper).map(page);
     }
 
     @Test

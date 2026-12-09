@@ -1,5 +1,6 @@
 package com.example.task_flow.tasks.service;
 
+import com.example.task_flow.pages.PageResponse;
 import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskPutRequest;
@@ -10,12 +11,12 @@ import com.example.task_flow.tasks.enums.TaskStatus;
 import com.example.task_flow.tasks.exception.TaskNotFoundException;
 import com.example.task_flow.tasks.mapper.TaskMapper;
 import com.example.task_flow.tasks.repository.TaskRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
-
 @Service
 public class TaskService {
 
@@ -31,10 +32,10 @@ public class TaskService {
     }
 
     // GET
-    public List<TaskResponse> getAllTasks() {
-        List<TaskEntity> entities = repository.findAll();
+    public PageResponse<TaskResponse> getAllTasks(Pageable pageable) {
+        Page<TaskEntity> tasks = repository.findAll(pageable);
 
-        return entities.stream().map(mapper::map).toList();
+        return mapper.map(tasks);
     }
 
     public TaskResponse getTaskById(Long id) {
@@ -61,43 +62,39 @@ public class TaskService {
     }
 
     // PUT
-    @Transactional
-    public TaskResponse editTask(Long id, TaskPutRequest request) {
+    @Transactional(readOnly = true)
+    public TaskResponse editTask(Long id, TaskPutRequest request) throws TaskNotFoundException {
         TaskEntity entity = repository.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException(id));
 
         entity.setTitle(request.title());
         entity.setDescription(request.description());
-        if (request.status() != null) {
-            entity.setStatus(request.status());
-        } else {
-            entity.setStatus(TaskStatus.TODO);
-        }
-        if (request.priority() != null) {
-            entity.setPriority(request.priority());
-        } else {
-            entity.setPriority(TaskPriority.MEDIUM);
-        }
+        entity.setStatus(request.status());
+        entity.setPriority(request.priority());
         entity.setDeadline(request.deadline());
         entity.setUpdatedAt(Instant.now());
+
+        repository.save(entity);
 
         return mapper.map(entity);
     }
 
     // PATCH
-    @Transactional
-    public TaskResponse changeStatus(Long id, TaskPatchStatusRequest request) {
+    @Transactional(readOnly = true)
+    public TaskResponse changeStatus(Long id, TaskPatchStatusRequest request) throws TaskNotFoundException {
         TaskEntity entity = repository.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException(id));
 
         entity.setStatus(request.status());
+
+        repository.save(entity);
 
         return mapper.map(entity);
     }
 
     // DELETE
     @Transactional
-    public void deleteTask(Long id) {
+    public void deleteTask(Long id) throws TaskNotFoundException {
         TaskEntity entity = repository.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException(id));
 
