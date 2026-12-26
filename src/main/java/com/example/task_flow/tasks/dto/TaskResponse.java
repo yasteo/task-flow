@@ -13,5 +13,6 @@ public record TaskResponse(
         TaskPriority priority,
         Instant deadline,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        Long projectId
 ) {}

@@ -50,7 +50,8 @@ public class IntegrationTests {
                     "description": "Check if it is valid",
                     "status": "IN_PROGRESS",
                     "priority": "HIGH",
-                    "deadline": "%s"
+                    "deadline": "%s",
+                    "projectId": null
                 }
                 """.formatted(deadline);
 

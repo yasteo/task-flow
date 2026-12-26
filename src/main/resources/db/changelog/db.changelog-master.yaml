@@ -2,3 +2,15 @@ databaseChangeLog:
   - include:
       file: changes/1-create-tasks.yaml
       relativeToChangelogFile: true
+
+  - include:
+      file: changes/2-add-project-id-in-tasks.yaml
+      relativeToChangelogFile: true
+
+  - include:
+      file: changes/3-create-projects.yaml
+      relativeToChangelogFile: true
+
+  - include:
+      file: changes/4-create-foreign-key.yaml
+      relativeToChangelogFile: true

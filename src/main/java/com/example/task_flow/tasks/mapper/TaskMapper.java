@@ -1,10 +1,8 @@
 package com.example.task_flow.tasks.mapper;
 
-import com.example.task_flow.pages.PageResponse;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
 import com.example.task_flow.tasks.entity.TaskEntity;
-import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -16,7 +14,8 @@ public class TaskMapper {
                 request.description(),
                 request.status(),
                 request.priority(),
-                request.deadline()
+                request.deadline(),
+                null
         );
     }
 
@@ -29,17 +28,8 @@ public class TaskMapper {
                 entity.getPriority(),
                 entity.getDeadline(),
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
-    }
-
-    public PageResponse<TaskResponse> map(Page<TaskEntity> page) {
-        return new PageResponse<TaskResponse>(
-                page.stream().map(e -> map(e)).toList(),
-                page.getNumber(),
-                page.getSize(),
-                page.getTotalPages(),
-                page.getTotalElements()
+                entity.getUpdatedAt(),
+                entity.getProject() != null ? entity.getProject().getId() : null
         );
     }
 }

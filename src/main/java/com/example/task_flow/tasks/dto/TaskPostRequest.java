@@ -6,6 +6,7 @@ import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.hibernate.validator.constraints.Length;
 
 import java.time.Instant;
@@ -28,5 +29,9 @@ public record TaskPostRequest(
 
         @Nullable
         @Future(message = "Нельзя поставить дедлайн в прошлом")
-        Instant deadline
+        Instant deadline,
+
+        @Nullable
+        @Positive(message = "ID проекта должен быть положительным")
+        Long projectId
 ) {}

@@ -1,5 +1,7 @@
 package com.example.task_flow.tasks.entity;
 
+import com.example.task_flow.projects.entity.ProjectEntity;
+import com.example.task_flow.projects.repository.ProjectRepository;
 import com.example.task_flow.tasks.enums.TaskPriority;
 import com.example.task_flow.tasks.enums.TaskStatus;
 import jakarta.persistence.*;
@@ -37,17 +39,23 @@ public class TaskEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
+    private ProjectEntity project;
+
     public TaskEntity() {}
 
-    public TaskEntity(Long id, String title, String description, TaskStatus status, TaskPriority priority, Instant deadline) {
+    public TaskEntity(Long id, String title, String description, TaskStatus status, TaskPriority priority, Instant deadline, ProjectEntity project) {
         this.id = id;
         this.title = title;
         this.description = description;
         this.status = status;
         this.priority = priority;
         this.deadline = deadline;
-        this.createdAt = Instant.now();
-        this.updatedAt = Instant.now();
+        Instant now = Instant.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+        this.project = project;
     }
 
     public Long getId() {
@@ -102,11 +110,23 @@ public class TaskEntity {
         return createdAt;
     }
 
+    public void setCreatedAt(Instant createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public Instant getUpdatedAt() {
         return updatedAt;
     }
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public ProjectEntity getProject() {
+        return project;
+    }
+
+    public void setProject(ProjectEntity project) {
+        this.project = project;
     }
 }

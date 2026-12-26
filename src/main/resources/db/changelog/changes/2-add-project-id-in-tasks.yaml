@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 2
+      author: yasteo
+
+      changes:
+        - addColumn:
+            tableName: tasks
+            columns:
+              - column:
+                  name: project_id
+                  type: BIGINT

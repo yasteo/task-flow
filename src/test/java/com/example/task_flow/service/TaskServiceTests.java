@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.*;
 
@@ -60,7 +61,7 @@ public class TaskServiceTests {
 
     @Test
     void shouldReturnEmptyListWhenGetAllTasks() {
-        Page<TaskEntity> page = Page.empty();
+        Page<TaskEntity> page = Page.empty(pageable);
 
         PageResponse<TaskResponse> expected = new PageResponse<>(
                 Collections.emptyList(),
@@ -71,14 +72,13 @@ public class TaskServiceTests {
         );
 
         when(repository.findAll(pageable)).thenReturn(page);
-        when(mapper.map(page)).thenReturn(expected);
 
         PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
 
         assertThat(actual).isEqualTo(expected);
 
         verify(repository).findAll(pageable);
-        verify(mapper).map(page);
+        verifyNoInteractions(mapper);
     }
 
     @Test
@@ -90,8 +90,8 @@ public class TaskServiceTests {
                         "Hi there!",
                         TaskStatus.IN_PROGRESS,
                         TaskPriority.MEDIUM,
-                        deadline
-
+                        deadline,
+                        null
                 ),
                 new TaskEntity(
                         2L,
@@ -99,6 +99,7 @@ public class TaskServiceTests {
                         "Hello again",
                         TaskStatus.DONE,
                         TaskPriority.HIGH,
+                        null,
                         null
                 )
         );
@@ -112,8 +113,8 @@ public class TaskServiceTests {
                         TaskPriority.MEDIUM,
                         deadline,
                         entities.getFirst().getCreatedAt(),
-                        entities.getFirst().getUpdatedAt()
-
+                        entities.getFirst().getUpdatedAt(),
+                        null
                 ),
                 new TaskResponse(
                         2L,
@@ -123,11 +124,12 @@ public class TaskServiceTests {
                         TaskPriority.HIGH,
                         null,
                         entities.getLast().getCreatedAt(),
-                        entities.getLast().getUpdatedAt()
+                        entities.getLast().getUpdatedAt(),
+                        null
                 )
         );
 
-        Page<TaskEntity> page = new PageImpl<>(entities);
+        Page<TaskEntity> page = new PageImpl<>(entities, pageable, entities.size());
 
         PageResponse<TaskResponse> expected = new PageResponse<>(
                 responses,
@@ -138,14 +140,14 @@ public class TaskServiceTests {
         );
 
         when(repository.findAll(pageable)).thenReturn(page);
-        when(mapper.map(page)).thenReturn(expected);
+        when(mapper.map(entities.getFirst())).thenReturn(responses.getFirst());
+        when(mapper.map(entities.getLast())).thenReturn(responses.getLast());
 
         PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
 
         assertThat(actual).isEqualTo(expected);
 
         verify(repository).findAll(pageable);
-        verify(mapper).map(page);
     }
 
     @Test
@@ -155,7 +157,8 @@ public class TaskServiceTests {
                 "Hello, world!",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                deadline
+                deadline,
+                null
         );
 
         TaskEntity entity = new TaskEntity(
@@ -164,7 +167,8 @@ public class TaskServiceTests {
                 "Hello, world!",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                deadline
+                deadline,
+                null
         );
 
         TaskEntity saved = new TaskEntity(
@@ -173,7 +177,8 @@ public class TaskServiceTests {
                 "Hello, world!",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                deadline
+                deadline,
+                null
         );
 
         TaskResponse expected = new TaskResponse(
@@ -184,7 +189,8 @@ public class TaskServiceTests {
                 TaskPriority.MEDIUM,
                 deadline,
                 saved.getCreatedAt(),
-                saved.getUpdatedAt()
+                saved.getUpdatedAt(),
+                null
         );
 
         when(mapper.map(request)).thenReturn(entity);
@@ -218,6 +224,7 @@ public class TaskServiceTests {
                 "And something there",
                 TaskStatus.TODO,
                 TaskPriority.LOW,
+                null,
                 null
         );
 
@@ -231,7 +238,8 @@ public class TaskServiceTests {
                 TaskPriority.HIGH,
                 deadline,
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
+                entity.getUpdatedAt(),
+                null
         );
 
         when(repository.findById(id)).thenReturn(opt);
@@ -259,7 +267,8 @@ public class TaskServiceTests {
                 "Write pet projects",
                 TaskStatus.TODO,
                 TaskPriority.HIGH,
-                deadline
+                deadline,
+                null
         );
 
         Optional<TaskEntity> opt = Optional.of(entity);
@@ -272,7 +281,8 @@ public class TaskServiceTests {
                 TaskPriority.HIGH,
                 deadline,
                 entity.getCreatedAt(),
-                entity.getUpdatedAt()
+                entity.getUpdatedAt(),
+                null
         );
 
         when(repository.findById(id)).thenReturn(opt);

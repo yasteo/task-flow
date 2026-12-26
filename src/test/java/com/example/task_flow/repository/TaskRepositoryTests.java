@@ -33,6 +33,7 @@ public class TaskRepositoryTests {
                 null,
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
+                null,
                 null
         );
 

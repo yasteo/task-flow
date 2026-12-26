@@ -7,6 +7,7 @@ import com.example.task_flow.tasks.dto.TaskPutRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
 import com.example.task_flow.tasks.service.TaskService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -30,8 +31,6 @@ public class TaskController {
     @GetMapping
     public ResponseEntity<PageResponse<TaskResponse>> getAllTasks(
             @PageableDefault(
-                    page = 0,
-                    size = 10,
                     sort = "id",
                     direction = Sort.Direction.ASC
             ) Pageable pageable
@@ -42,7 +41,9 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TaskResponse> getTaskById(@PathVariable("id") Long id) {
+    public ResponseEntity<TaskResponse> getTaskById(
+            @Positive @PathVariable("id") Long id
+    ) {
         TaskResponse task = service.getTaskById(id);
 
         return ResponseEntity.ok(task);
@@ -50,7 +51,9 @@ public class TaskController {
 
     // POST
     @PostMapping
-    public ResponseEntity<TaskResponse> createNewTask(@Valid @RequestBody TaskPostRequest request) {
+    public ResponseEntity<TaskResponse> createNewTask(
+            @Valid @RequestBody TaskPostRequest request
+    ) {
         TaskResponse task = service.createNewTask(request);
 
         return ResponseEntity
@@ -61,7 +64,7 @@ public class TaskController {
     // PUT
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponse> editTask(
-            @PathVariable("id") Long id,
+            @Positive @PathVariable("id") Long id,
             @Valid @RequestBody TaskPutRequest request
     ) {
         TaskResponse task = service.editTask(id, request);
@@ -72,8 +75,8 @@ public class TaskController {
     // PATCH
     @PatchMapping("/{id}/status")
     public ResponseEntity<TaskResponse> changeStatus(
-            @PathVariable("id") Long id,
-            @RequestBody TaskPatchStatusRequest request
+            @Positive @PathVariable("id") Long id,
+            @Valid @RequestBody TaskPatchStatusRequest request
     ) {
         TaskResponse task = service.changeStatus(id, request);
 
@@ -82,7 +85,9 @@ public class TaskController {
 
     // DELETE
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable("id") Long id) {
+    public ResponseEntity<Void> deleteTask(
+            @Positive @PathVariable("id") Long id
+    ) {
         service.deleteTask(id);
 
         return ResponseEntity

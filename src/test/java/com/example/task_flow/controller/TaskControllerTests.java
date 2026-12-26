@@ -14,7 +14,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -43,7 +42,7 @@ public class TaskControllerTests {
     void shouldReturn200WhenGetAllTasks() throws Exception {
         PageRequest pageRequest = PageRequest.of(0, 10, Sort.by("id").ascending());
 
-        PageResponse<TaskResponse> response = new PageResponse<TaskResponse>(
+        PageResponse<TaskResponse> response = new PageResponse<>(
                 Collections.emptyList(),
                 0,
                 10,
@@ -70,7 +69,8 @@ public class TaskControllerTests {
                 TaskPriority.HIGH,
                 null,
                 Instant.now(),
-                Instant.now()
+                Instant.now(),
+                null
         );
 
         when (service.getTaskById(1L)).thenReturn(task);
@@ -96,7 +96,8 @@ public class TaskControllerTests {
                 "Post request",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                Instant.parse("2026-12-31T23:59:59.00Z")
+                Instant.parse("2026-12-31T23:59:59.00Z"),
+                null
         );
 
         TaskResponse response = new TaskResponse(
@@ -107,7 +108,8 @@ public class TaskControllerTests {
                 TaskPriority.MEDIUM,
                 Instant.parse("2026-12-31T23:59:59.00Z"),
                 Instant.now(),
-                Instant.now()
+                Instant.now(),
+                null
         );
 
         when(service.createNewTask(request)).thenReturn(response);
@@ -125,7 +127,8 @@ public class TaskControllerTests {
                 "Post request",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                Instant.parse("2026-12-31T23:59:59.00Z")
+                Instant.parse("2026-12-31T23:59:59.00Z"),
+                null
         );
 
         mockMvc.perform(post("/api/v1/tasks")
