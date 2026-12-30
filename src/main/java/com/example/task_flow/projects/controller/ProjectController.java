@@ -1,6 +1,6 @@
 package com.example.task_flow.projects.controller;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.projects.dto.ProjectPostRequest;
 import com.example.task_flow.projects.dto.ProjectPutRequest;
 import com.example.task_flow.projects.dto.ProjectResponse;
@@ -12,7 +12,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,7 +44,7 @@ public class ProjectController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ProjectResponse> getProjectById(
-            @Positive @PathVariable("id") Long id
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id
     ) {
         ProjectResponse project = service.getProjectById(id);
 
@@ -58,7 +57,7 @@ public class ProjectController {
                     sort = "id",
                     direction = Sort.Direction.ASC
             ) Pageable pageable,
-            @Positive @PathVariable("id") Long id) {
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id) {
         PageResponse<TaskResponse> responses = service.getTasksByProjectId(pageable, id);
 
         return ResponseEntity.ok(responses);
@@ -79,7 +78,7 @@ public class ProjectController {
     // PUT
     @PutMapping("/{id}")
     public ResponseEntity<ProjectResponse> editProject(
-            @Positive @PathVariable("id") Long id,
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id,
             @Valid @RequestBody ProjectPutRequest request
     ) {
         ProjectResponse response = service.editProject(id, request);
@@ -90,7 +89,7 @@ public class ProjectController {
     // DELETE
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProject(
-            @Positive @PathVariable("id") Long id
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id
     ) {
         service.deleteProject(id);
         return ResponseEntity.noContent().build();

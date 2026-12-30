@@ -1,4 +1,4 @@
-package com.example.task_flow.pages;
+package com.example.task_flow.common.pagination;
 
 import org.springframework.data.domain.Page;
 

@@ -1,6 +1,6 @@
 package com.example.task_flow.controller;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.projects.controller.ProjectController;
 import com.example.task_flow.projects.dto.ProjectPostRequest;
 import com.example.task_flow.projects.dto.ProjectPutRequest;
@@ -9,11 +9,16 @@ import com.example.task_flow.projects.exception.ProjectNotEmptyException;
 import com.example.task_flow.projects.exception.ProjectNotFoundException;
 import com.example.task_flow.projects.service.ProjectService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.task_flow.security.config.SecurityConfig;
+import com.example.task_flow.users.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.test.context.support.WithAnonymousUser;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -25,7 +30,10 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@Import(SecurityConfig.class)
+@MockitoBean(types = UserRepository.class)
 @WebMvcTest(ProjectController.class)
+@WithMockUser
 class ProjectControllerTests {
 
     private static final String URL = "/api/v1/projects";
@@ -39,6 +47,20 @@ class ProjectControllerTests {
 
     @MockitoBean
     private ProjectService service;
+
+    @Test
+    @WithAnonymousUser
+    void shouldRequireAuthenticationForProjects() throws Exception {
+        mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(service);
+    }
+
+    @Test
+    @WithAnonymousUser
+    void shouldRejectAnonymousDelete() throws Exception {
+        mockMvc.perform(delete(URL + "/7")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(service);
+    }
 
     @Test
     void shouldListProjectsWithDefaultPagination() throws Exception {

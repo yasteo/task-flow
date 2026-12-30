@@ -4,6 +4,7 @@ import com.example.task_flow.projects.entity.ProjectEntity;
 import com.example.task_flow.projects.repository.ProjectRepository;
 import com.example.task_flow.tasks.enums.TaskPriority;
 import com.example.task_flow.tasks.enums.TaskStatus;
+import com.example.task_flow.tasks.exception.InvalidTaskStatusException;
 import jakarta.persistence.*;
 
 import java.time.Instant;
@@ -43,7 +44,7 @@ public class TaskEntity {
     @JoinColumn(name = "project_id")
     private ProjectEntity project;
 
-    public TaskEntity() {}
+    protected TaskEntity() {}
 
     public TaskEntity(Long id, String title, String description, TaskStatus status, TaskPriority priority, Instant deadline, ProjectEntity project) {
         this.id = id;
@@ -87,6 +88,7 @@ public class TaskEntity {
     }
 
     public void setStatus(TaskStatus status) {
+        checkStatus(this.status, status);
         this.status = status;
     }
 
@@ -128,5 +130,20 @@ public class TaskEntity {
 
     public void setProject(ProjectEntity project) {
         this.project = project;
+    }
+
+    private void checkStatus(TaskStatus actual, TaskStatus wanted) {
+        switch (actual) {
+            case TODO -> {
+                if (wanted == TaskStatus.DONE) {
+                    throw new InvalidTaskStatusException(actual, wanted);
+                }
+            }
+            case DONE -> {
+                if (wanted == TaskStatus.TODO) {
+                    throw new InvalidTaskStatusException(actual, wanted);
+                }
+            }
+        }
     }
 }

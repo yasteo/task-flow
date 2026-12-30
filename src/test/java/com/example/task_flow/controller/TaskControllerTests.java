@@ -1,6 +1,6 @@
 package com.example.task_flow.controller;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.tasks.controller.TaskController;
 import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
@@ -11,11 +11,15 @@ import com.example.task_flow.tasks.enums.TaskStatus;
 import com.example.task_flow.tasks.exception.TaskNotFoundException;
 import com.example.task_flow.tasks.service.TaskService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.example.task_flow.security.config.SecurityConfig;
+import com.example.task_flow.users.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -24,10 +28,15 @@ import java.util.Collections;
 
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@Import(SecurityConfig.class)
+@MockitoBean(types = UserRepository.class)
 @WebMvcTest(TaskController.class)
+@WithMockUser
 public class TaskControllerTests {
+
+    private final Instant deadline = Instant.now().plusSeconds(86400);
 
     @Autowired
     private MockMvc mockMvc;
@@ -73,7 +82,7 @@ public class TaskControllerTests {
                 null
         );
 
-        when (service.getTaskById(1L)).thenReturn(task);
+        when(service.getTaskById(1L)).thenReturn(task);
 
         mockMvc.perform(get("/api/v1/tasks/1"))
                 .andExpect(status().isOk());
@@ -86,27 +95,28 @@ public class TaskControllerTests {
         when(service.getTaskById(id)).thenThrow(new TaskNotFoundException(id));
 
         mockMvc.perform(get("/api/v1/tasks/{id}", id))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TASK_NOT_FOUND"));
     }
 
     @Test
     void shouldReturn201WhenCreateNewTask() throws Exception {
         TaskPostRequest request = new TaskPostRequest(
-                "Tesk controller",
+                "Task controller",
                 "Post request",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                Instant.parse("2026-12-31T23:59:59.00Z"),
+                deadline,
                 null
         );
 
         TaskResponse response = new TaskResponse(
                 1L,
-                "Tesk controller",
+                "Task controller",
                 "Post request",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                Instant.parse("2026-12-31T23:59:59.00Z"),
+                deadline,
                 Instant.now(),
                 Instant.now(),
                 null
@@ -117,7 +127,9 @@ public class TaskControllerTests {
         mockMvc.perform(post("/api/v1/tasks")
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
-                ).andExpect(status().isCreated());
+                ).andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/v1/tasks/1"))
+                .andExpect(jsonPath("$.title").value(request.title()));
     }
 
     @Test
@@ -127,7 +139,7 @@ public class TaskControllerTests {
                 "Post request",
                 TaskStatus.TODO,
                 TaskPriority.MEDIUM,
-                Instant.parse("2026-12-31T23:59:59.00Z"),
+                deadline,
                 null
         );
 
@@ -135,6 +147,7 @@ public class TaskControllerTests {
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
                 ).andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @Test
@@ -150,12 +163,14 @@ public class TaskControllerTests {
         );
 
         when(service.editTask(id, request))
-                .thenReturn(null);
+                .thenReturn(new TaskResponse(id, request.title(), null, request.status(),
+                        TaskPriority.LOW, null, Instant.EPOCH, Instant.EPOCH, null));
 
         mockMvc.perform(put("/api/v1/tasks/{id}", id)
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
-                ).andExpect(status().isOk());
+                ).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("TODO"));
     }
 
     @Test
@@ -174,6 +189,7 @@ public class TaskControllerTests {
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
                 ).andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     @Test
@@ -195,7 +211,8 @@ public class TaskControllerTests {
         mockMvc.perform(put("/api/v1/tasks/{id}", id)
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
-                ).andExpect(status().isNotFound());
+                ).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TASK_NOT_FOUND"));
     }
 
     @Test
@@ -207,12 +224,14 @@ public class TaskControllerTests {
         );
 
         when(service.changeStatus(id, request))
-                .thenReturn(null);
+                .thenReturn(new TaskResponse(id, "Task", null, request.status(),
+                        TaskPriority.LOW, null, Instant.EPOCH, Instant.EPOCH, null));
 
         mockMvc.perform(patch("/api/v1/tasks/{id}/status", id)
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
-                ).andExpect(status().isOk());
+                ).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"));
     }
 
     @Test
@@ -229,7 +248,8 @@ public class TaskControllerTests {
         mockMvc.perform(patch("/api/v1/tasks/{id}/status", id)
                         .contentType("application/json")
                         .content(mapper.writeValueAsString(request))
-                ).andExpect(status().isNotFound());
+                ).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TASK_NOT_FOUND"));
     }
 
     @Test
@@ -247,6 +267,7 @@ public class TaskControllerTests {
                 .deleteTask(id);
 
         mockMvc.perform(delete("/api/v1/tasks/{id}", 404L))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TASK_NOT_FOUND"));
     }
 }

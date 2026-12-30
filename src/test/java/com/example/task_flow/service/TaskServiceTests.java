@@ -1,298 +1,129 @@
 package com.example.task_flow.service;
 
-import com.example.task_flow.pages.PageResponse;
-import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
-import com.example.task_flow.tasks.dto.TaskPostRequest;
-import com.example.task_flow.tasks.dto.TaskPutRequest;
-import com.example.task_flow.tasks.dto.TaskResponse;
+import com.example.task_flow.common.pagination.PageResponse;
+import com.example.task_flow.projects.entity.ProjectEntity;
+import com.example.task_flow.projects.exception.ProjectNotFoundException;
+import com.example.task_flow.projects.service.ProjectService;
+import com.example.task_flow.tasks.dto.*;
 import com.example.task_flow.tasks.entity.TaskEntity;
 import com.example.task_flow.tasks.enums.TaskPriority;
 import com.example.task_flow.tasks.enums.TaskStatus;
+import com.example.task_flow.tasks.exception.TaskNotFoundException;
 import com.example.task_flow.tasks.mapper.TaskMapper;
 import com.example.task_flow.tasks.repository.TaskRepository;
 import com.example.task_flow.tasks.service.TaskService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class TaskServiceTests {
-
-    @Mock
-    TaskRepository repository;
-
-    @Mock
-    TaskMapper mapper;
-
-    @InjectMocks
-    TaskService service;
-
-    private Pageable pageable;
-
-    private Instant deadline;
+class TaskServiceTests {
+    @Mock TaskRepository repository;
+    @Mock ProjectService projects;
+    private TaskService service;
+    private final PageRequest page = PageRequest.of(1, 2);
+    private final ProjectEntity project = new ProjectEntity(7L, "Release", null);
+    private final TaskEntity task = new TaskEntity(1L, "Build", "Old", TaskStatus.IN_PROGRESS,
+            TaskPriority.LOW, null, project);
 
     @BeforeEach
     void setUp() {
-        pageable = PageRequest.of(
-                0,
-                10,
-                Sort.by("id").ascending()
-        );
-
-        deadline = Instant.now()
-                .plus(30, ChronoUnit.DAYS)
-                .truncatedTo(ChronoUnit.SECONDS);
+        service = new TaskService(repository, new TaskMapper(), projects);
     }
 
     @Test
-    void shouldReturnEmptyListWhenGetAllTasks() {
-        Page<TaskEntity> page = Page.empty(pageable);
-
-        PageResponse<TaskResponse> expected = new PageResponse<>(
-                Collections.emptyList(),
-                0,
-                10,
-                0,
-                0L
-        );
-
-        when(repository.findAll(pageable)).thenReturn(page);
-
-        PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
-
-        assertThat(actual).isEqualTo(expected);
-
-        verify(repository).findAll(pageable);
-        verifyNoInteractions(mapper);
+    void returnsEmptyPage() {
+        when(repository.findAll(page)).thenReturn(Page.empty(page));
+        assertThat(service.getAllTasks(page)).isEqualTo(new PageResponse<>(List.of(), 1, 2, 0, 0L));
     }
 
     @Test
-    void shouldReturnNotEmptyListWhenGetAllTasks() {
-        List<TaskEntity> entities = List.of(
-                new TaskEntity(
-                        1L,
-                        "Test 1",
-                        "Hi there!",
-                        TaskStatus.IN_PROGRESS,
-                        TaskPriority.MEDIUM,
-                        deadline,
-                        null
-                ),
-                new TaskEntity(
-                        2L,
-                        "Test 2",
-                        "Hello again",
-                        TaskStatus.DONE,
-                        TaskPriority.HIGH,
-                        null,
-                        null
-                )
-        );
+    void mapsProjectAndPagination() {
+        when(repository.findAll(page)).thenReturn(new PageImpl<>(List.of(task), page, 3));
+        var response = new TaskResponse(1L, "Build", "Old", TaskStatus.IN_PROGRESS, TaskPriority.LOW,
+                null, task.getCreatedAt(), task.getUpdatedAt(), 7L);
+        assertThat(service.getAllTasks(page)).isEqualTo(new PageResponse<>(List.of(response), 1, 2, 2, 3L));
+    }
 
-        List<TaskResponse> responses = List.of(
-                new TaskResponse(
-                        1L,
-                        "Test 1",
-                        "Hi there!",
-                        TaskStatus.IN_PROGRESS,
-                        TaskPriority.MEDIUM,
-                        deadline,
-                        entities.getFirst().getCreatedAt(),
-                        entities.getFirst().getUpdatedAt(),
-                        null
-                ),
-                new TaskResponse(
-                        2L,
-                        "Test 2",
-                        "Hello again",
-                        TaskStatus.DONE,
-                        TaskPriority.HIGH,
-                        null,
-                        entities.getLast().getCreatedAt(),
-                        entities.getLast().getUpdatedAt(),
-                        null
-                )
-        );
-
-        Page<TaskEntity> page = new PageImpl<>(entities, pageable, entities.size());
-
-        PageResponse<TaskResponse> expected = new PageResponse<>(
-                responses,
-                0,
-                10,
-                1,
-                2L
-        );
-
-        when(repository.findAll(pageable)).thenReturn(page);
-        when(mapper.map(entities.getFirst())).thenReturn(responses.getFirst());
-        when(mapper.map(entities.getLast())).thenReturn(responses.getLast());
-
-        PageResponse<TaskResponse> actual = service.getAllTasks(pageable);
-
-        assertThat(actual).isEqualTo(expected);
-
-        verify(repository).findAll(pageable);
+    private TaskPostRequest request(Long projectId) {
+        return new TaskPostRequest("Build", null, TaskStatus.TODO, TaskPriority.HIGH, null, projectId);
     }
 
     @Test
-    void shouldReturnValidTaskResponseWhenCreateNewTask() {
-        TaskPostRequest request = new TaskPostRequest(
-                "Test post request",
-                "Hello, world!",
-                TaskStatus.TODO,
-                TaskPriority.MEDIUM,
-                deadline,
-                null
-        );
-
-        TaskEntity entity = new TaskEntity(
-                null,
-                "Test post request",
-                "Hello, world!",
-                TaskStatus.TODO,
-                TaskPriority.MEDIUM,
-                deadline,
-                null
-        );
-
-        TaskEntity saved = new TaskEntity(
-                1L,
-                "Test post request",
-                "Hello, world!",
-                TaskStatus.TODO,
-                TaskPriority.MEDIUM,
-                deadline,
-                null
-        );
-
-        TaskResponse expected = new TaskResponse(
-                1L,
-                "Test post request",
-                "Hello, world!",
-                TaskStatus.TODO,
-                TaskPriority.MEDIUM,
-                deadline,
-                saved.getCreatedAt(),
-                saved.getUpdatedAt(),
-                null
-        );
-
-        when(mapper.map(request)).thenReturn(entity);
-        when(repository.save(entity)).thenReturn(saved);
-        when(mapper.map(saved)).thenReturn(expected);
-
-        TaskResponse actual = service.createNewTask(request);
-
-        assertThat(actual).isEqualTo(expected);
-
-        verify(mapper).map(request);
-        verify(repository).save(entity);
-        verify(mapper).map(saved);
+    void createsStandaloneTask() {
+        when(repository.save(any(TaskEntity.class))).thenAnswer(call -> {
+            TaskEntity entity = call.getArgument(0);
+            entity.setId(42L);
+            return entity;
+        });
+        var result = service.createNewTask(request(null));
+        assertThat(result.id()).isEqualTo(42L);
+        assertThat(result.projectId()).isNull();
+        assertThat(result.title()).isEqualTo("Build");
+        assertThat(result.status()).isEqualTo(TaskStatus.TODO);
+        assertThat(result.priority()).isEqualTo(TaskPriority.HIGH);
+        verifyNoInteractions(projects);
     }
 
     @Test
-    void shouldReturnValidTaskResponseWhenEditTask() {
-        TaskPutRequest request = new TaskPutRequest(
-                "Text",
-                "Swap",
-                TaskStatus.DONE,
-                TaskPriority.HIGH,
-                deadline
-        );
-
-        Long id = 1L;
-
-        TaskEntity entity = new TaskEntity(
-                id,
-                "Something here",
-                "And something there",
-                TaskStatus.TODO,
-                TaskPriority.LOW,
-                null,
-                null
-        );
-
-        Optional<TaskEntity> opt = Optional.of(entity);
-
-        TaskResponse expected = new TaskResponse(
-                id,
-                "Text",
-                "Swap",
-                TaskStatus.DONE,
-                TaskPriority.HIGH,
-                deadline,
-                entity.getCreatedAt(),
-                entity.getUpdatedAt(),
-                null
-        );
-
-        when(repository.findById(id)).thenReturn(opt);
-        when(mapper.map(entity)).thenReturn(expected);
-
-        TaskResponse actual = service.editTask(id, request);
-
-        assertThat(actual).isEqualTo(expected);
-
-        verify(repository).findById(id);
-        verify(mapper).map(entity);
+    void assignsRequestedProjectBeforeSaving() {
+        when(projects.getEntityById(7L)).thenReturn(project);
+        when(repository.save(any(TaskEntity.class))).thenAnswer(call -> call.getArgument(0));
+        assertThat(service.createNewTask(request(7L)).projectId()).isEqualTo(7L);
+        verify(repository).save(assertArg(entity -> assertThat(entity.getProject()).isSameAs(project)));
     }
 
     @Test
-    void shouldChangeStatusWhenChangeStatus() {
-        TaskPatchStatusRequest request = new TaskPatchStatusRequest(
-                TaskStatus.IN_PROGRESS
-        );
+    void missingProjectPreventsCreation() {
+        when(projects.getEntityById(7L)).thenThrow(new ProjectNotFoundException(7L));
+        assertThatThrownBy(() -> service.createNewTask(request(7L))).isInstanceOf(ProjectNotFoundException.class);
+        verifyNoInteractions(repository);
+    }
 
-        Long id = 1L;
+    @Test
+    void editsManagedTaskPreservingProjectAndCreationTime() {
+        task.setUpdatedAt(Instant.EPOCH);
+        var created = task.getCreatedAt();
+        var deadline = Instant.now().plusSeconds(86400);
+        when(repository.findById(1L)).thenReturn(Optional.of(task));
 
-        TaskEntity entity = new TaskEntity(
-                id,
-                "Learn Spring Boot",
-                "Write pet projects",
-                TaskStatus.TODO,
-                TaskPriority.HIGH,
-                deadline,
-                null
-        );
+        var result = service.editTask(1L, new TaskPutRequest("Deploy", null, TaskStatus.DONE,
+                TaskPriority.HIGH, deadline));
 
-        Optional<TaskEntity> opt = Optional.of(entity);
+        assertThat(task.getTitle()).isEqualTo("Deploy");
+        assertThat(task.getDescription()).isNull();
+        assertThat(task.getStatus()).isEqualTo(TaskStatus.DONE);
+        assertThat(task.getUpdatedAt()).isAfter(Instant.EPOCH);
+        assertThat(result).isEqualTo(new TaskResponse(1L, "Deploy", null, TaskStatus.DONE,
+                TaskPriority.HIGH, deadline, created, task.getUpdatedAt(), 7L));
+    }
 
-        TaskResponse expected = new TaskResponse(
-                id,
-                "Learn Spring Boot",
-                "Write pet projects",
-                TaskStatus.IN_PROGRESS,
-                TaskPriority.HIGH,
-                deadline,
-                entity.getCreatedAt(),
-                entity.getUpdatedAt(),
-                null
-        );
+    @Test
+    void patchChangesOnlyStatusAndUpdateTime() {
+        task.setUpdatedAt(Instant.EPOCH);
+        when(repository.findById(1L)).thenReturn(Optional.of(task));
+        var result = service.changeStatus(1L, new TaskPatchStatusRequest(TaskStatus.DONE));
+        assertThat(task.getStatus()).isEqualTo(TaskStatus.DONE);
+        assertThat(task.getUpdatedAt()).isAfter(Instant.EPOCH);
+        assertThat(result).isEqualTo(new TaskResponse(1L, "Build", "Old", TaskStatus.DONE,
+                TaskPriority.LOW, null, task.getCreatedAt(), task.getUpdatedAt(), 7L));
+    }
 
-        when(repository.findById(id)).thenReturn(opt);
-        when(mapper.map(entity)).thenReturn(expected);
-
-        TaskResponse actual = service.changeStatus(id, request);
-
-        assertThat(actual).isEqualTo(expected);
-
-        verify(repository).findById(id);
-        verify(mapper).map(entity);
+    @Test
+    void refusesToDeleteMissingTask() {
+        assertThatThrownBy(() -> service.deleteTask(99L)).isInstanceOf(TaskNotFoundException.class);
+        verify(repository, never()).delete(any(TaskEntity.class));
     }
 }

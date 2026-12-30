@@ -14,3 +14,7 @@ databaseChangeLog:
   - include:
       file: changes/4-create-foreign-key.yaml
       relativeToChangelogFile: true
+
+  - include:
+      file: changes/5-create-users.yaml
+      relativeToChangelogFile: true

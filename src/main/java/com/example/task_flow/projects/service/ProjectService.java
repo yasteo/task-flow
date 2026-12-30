@@ -1,6 +1,6 @@
 package com.example.task_flow.projects.service;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.projects.dto.ProjectPostRequest;
 import com.example.task_flow.projects.dto.ProjectPutRequest;
 import com.example.task_flow.projects.dto.ProjectResponse;
@@ -79,9 +79,7 @@ public class ProjectService {
         entity.setDescription(request.description());
         entity.setUpdatedAt(Instant.now());
 
-        ProjectEntity saved = projectRepository.save(entity);
-
-        return projectMapper.map(saved);
+        return projectMapper.map(entity);
     }
 
     // DELETE

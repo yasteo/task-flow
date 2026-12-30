@@ -1,14 +1,12 @@
 package com.example.task_flow.tasks.service;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.projects.service.ProjectService;
 import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskPutRequest;
 import com.example.task_flow.tasks.dto.TaskResponse;
 import com.example.task_flow.tasks.entity.TaskEntity;
-import com.example.task_flow.tasks.enums.TaskStatus;
-import com.example.task_flow.tasks.exception.InvalidTaskStatusException;
 import com.example.task_flow.tasks.exception.TaskNotFoundException;
 import com.example.task_flow.tasks.mapper.TaskMapper;
 import com.example.task_flow.tasks.repository.TaskRepository;
@@ -77,42 +75,17 @@ public class TaskService {
         entity.setDeadline(request.deadline());
         entity.setUpdatedAt(Instant.now());
 
-        repository.save(entity);
-
         return mapper.map(entity);
     }
 
     // PATCH
-    private boolean checkStatus(TaskStatus entity, TaskStatus request) {
-        switch (entity) {
-            case TODO -> {
-                if (request == TaskStatus.DONE) {
-                    throw new InvalidTaskStatusException(request, TaskStatus.IN_PROGRESS);
-                }
-            }
-            case DONE -> {
-                if (request == TaskStatus.TODO) {
-                    throw new InvalidTaskStatusException(request, TaskStatus.IN_PROGRESS);
-                }
-            }
-        }
-        return true;
-    }
-
     @Transactional
     public TaskResponse changeStatus(Long id, TaskPatchStatusRequest request) {
         TaskEntity entity = getEntityById(id);
 
-        TaskStatus actual = entity.getStatus();
-        TaskStatus wanted = request.status();
-
-        if (checkStatus(actual, wanted)) {
-            entity.setStatus(wanted);
-        }
+        entity.setStatus(request.status());
 
         entity.setUpdatedAt(Instant.now());
-
-        repository.save(entity);
 
         return mapper.map(entity);
     }

@@ -24,7 +24,7 @@ public class ProjectEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public ProjectEntity() {}
+    protected ProjectEntity() {}
 
     public ProjectEntity(Long id, String name, String description) {
         this.id = id;

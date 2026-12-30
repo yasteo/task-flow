@@ -1,6 +1,6 @@
 package com.example.task_flow.tasks.controller;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.tasks.dto.TaskPatchStatusRequest;
 import com.example.task_flow.tasks.dto.TaskPostRequest;
 import com.example.task_flow.tasks.dto.TaskPutRequest;
@@ -42,7 +42,7 @@ public class TaskController {
 
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponse> getTaskById(
-            @Positive @PathVariable("id") Long id
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id
     ) {
         TaskResponse task = service.getTaskById(id);
 
@@ -64,7 +64,7 @@ public class TaskController {
     // PUT
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponse> editTask(
-            @Positive @PathVariable("id") Long id,
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id,
             @Valid @RequestBody TaskPutRequest request
     ) {
         TaskResponse task = service.editTask(id, request);
@@ -75,7 +75,7 @@ public class TaskController {
     // PATCH
     @PatchMapping("/{id}/status")
     public ResponseEntity<TaskResponse> changeStatus(
-            @Positive @PathVariable("id") Long id,
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id,
             @Valid @RequestBody TaskPatchStatusRequest request
     ) {
         TaskResponse task = service.changeStatus(id, request);
@@ -86,7 +86,7 @@ public class TaskController {
     // DELETE
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(
-            @Positive @PathVariable("id") Long id
+            @Positive(message = "ID должен быть положительным") @PathVariable("id") Long id
     ) {
         service.deleteTask(id);
 

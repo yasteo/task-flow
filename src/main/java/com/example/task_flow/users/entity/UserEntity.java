@@ -14,6 +14,9 @@ public class UserEntity {
     @Column(name = "username", unique = true, length = 128, nullable = false)
     private String username;
 
+    @Column(name = "email", unique = true, length = 128, nullable = false)
+    private String email;
+
     @Column(name = "password", length = 256, nullable = false)
     private String password;
 
@@ -21,11 +24,12 @@ public class UserEntity {
     @Enumerated(EnumType.STRING)
     private UserRole role;
 
-    public UserEntity() {}
+    protected UserEntity() {}
 
-    public UserEntity(Long id, String username, String password, UserRole role) {
+    public UserEntity(Long id, String username, String email, String password, UserRole role) {
         this.id = id;
         this.username = username;
+        this.email = email;
         this.password = password;
         this.role = role;
     }
@@ -44,6 +48,14 @@ public class UserEntity {
 
     public void setUsername(String username) {
         this.username = username;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
     }
 
     public String getPassword() {

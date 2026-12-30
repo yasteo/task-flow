@@ -1,6 +1,6 @@
 package com.example.task_flow.service;
 
-import com.example.task_flow.pages.PageResponse;
+import com.example.task_flow.common.pagination.PageResponse;
 import com.example.task_flow.projects.dto.ProjectPostRequest;
 import com.example.task_flow.projects.dto.ProjectPutRequest;
 import com.example.task_flow.projects.dto.ProjectResponse;
@@ -114,7 +114,6 @@ class ProjectServiceTests {
     void shouldRenameProjectAndClearDescription() {
         project.setUpdatedAt(Instant.EPOCH);
         when(projects.findById(7L)).thenReturn(Optional.of(project));
-        when(projects.save(project)).thenReturn(project);
 
         var result = service.editProject(7L, new ProjectPutRequest("Launch", null));
 

@@ -1,5 +1,6 @@
-package com.example.task_flow;
+package com.example.task_flow.common.exception;
 
+import com.example.task_flow.auth.exception.AlreadyExistsException;
 import com.example.task_flow.projects.exception.ProjectNotEmptyException;
 import com.example.task_flow.projects.exception.ProjectNotFoundException;
 import com.example.task_flow.tasks.exception.InvalidTaskStatusException;
@@ -7,11 +8,15 @@ import com.example.task_flow.tasks.exception.TaskNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -70,19 +75,24 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleMethodArgumentNotValidException(MethodArgumentNotValidException exception) {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                HttpStatus.BAD_REQUEST,
-                "Неправильный запрос"
-        );
-
-        problem.setTitle("Неверные входные данные");
-        var errors = new HashMap<String, String>();
+        Map<String, List<String>> errors = new HashMap<>();
 
         exception.getBindingResult()
-                .getFieldErrors().
-                forEach(field -> errors.put(field.getField(), field.getDefaultMessage()));
+                .getFieldErrors()
+                .forEach(error ->
+                        errors.computeIfAbsent(
+                                error.getField(),
+                                key -> new ArrayList<>()
+                        ).add(error.getDefaultMessage())
+                );
 
-        problem.setProperty("code", "METHOD_ARGUMENT_NOT_VALID");
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                "Одно или несколько полей содержат ошибки"
+        );
+
+        problem.setTitle("Ошибка валидации");
+        problem.setProperty("code", "VALIDATION_ERROR");
         problem.setProperty("errors", errors);
 
         return problem;
@@ -92,11 +102,37 @@ public class GlobalExceptionHandler {
     public ProblemDetail handleHttpMessageNotReadableException(HttpMessageNotReadableException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.BAD_REQUEST,
-                "Не удалось прочитать тело запроса"
+                "Не удалось прочитать JSON"
         );
 
-        problem.setTitle("Неправильное тело запроса");
+        problem.setTitle("Неправильный JSON");
         problem.setProperty("code", "HTTP_MESSAGE_NOT_READABLE");
+
+        return problem;
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ProblemDetail handleBadCredentialsException(BadCredentialsException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED,
+                "Неправильный логин или пароль"
+        );
+
+        problem.setTitle("Неверные данные");
+        problem.setProperty("code", "BAD_CREDENTIALS");
+
+        return problem;
+    }
+
+    @ExceptionHandler(AlreadyExistsException.class)
+    public ProblemDetail handleUsernameAlreadyExistsException(AlreadyExistsException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.CONFLICT,
+                exception.getMessage()
+        );
+
+        problem.setTitle("Данные уже зарегистрированы");
+        problem.setProperty("code", "ALREADY_EXISTS");
 
         return problem;
     }
